@@ -181,6 +181,7 @@ const MODES = [
 ];
 
 const managers = new Map();
+const queuedWallets = new Set();
 
 export function refreshMoneyManagers() {
   for (const app of managers.values()) if (app.rendered && !app.busy) void app.render();
@@ -188,7 +189,13 @@ export function refreshMoneyManagers() {
 
 export function refreshMoneyManager(actor) {
   const app = managers.get(actor.uuid);
-  if (app?.rendered && !app.busy && ["break", "combine"].includes(app.state.action)) void app.render();
+  const shouldRefresh = () => app?.rendered && !app.busy && ["break", "combine"].includes(app.state.action);
+  if (!shouldRefresh() || queuedWallets.has(app)) return;
+  queuedWallets.add(app);
+  requestAnimationFrame(() => {
+    queuedWallets.delete(app);
+    if (shouldRefresh()) void app.render().catch(reportError);
+  });
 }
 
 export async function openMoney(actor, {action} = {}) {

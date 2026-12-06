@@ -68,7 +68,7 @@ Hooks.once("ready", () => {
   Hooks.on("renderApplicationV2", renderMoney);
   Hooks.on("renderApplicationV2", renderImmersive);
   Hooks.on("renderApplicationV2", renderSheetTier);
-  for (const event of [sbsI18n("swade-better-money.UI.createItem_2be87307d5"), sbsI18n("swade-better-money.UI.updateItem_fc765ef48a"), sbsI18n("swade-better-money.UI.deleteItem_0259ed622a")]) {
+  for (const event of ["createItem", "updateItem", "deleteItem"]) {
     Hooks.on(event, item => {
       if (item.type === MONEY_TYPE && item.actor) refreshMoneyManager(item.actor);
       if (item.pack && item.pack === getPack()?.collection) {

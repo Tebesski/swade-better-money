@@ -54,7 +54,7 @@ export function immersiveRules() {
 export function purchaseTierId(item, tiers = immersiveRules().purchases) {
   const assigned = item.getFlag(MODULE_ID, "purchaseTier");
   if (assigned != null) return assigned;
-  const price = Number(item.system.price);
+  const price = Number(item.type === "vehicle" ? item.system.cost : item.system.price);
   if (!price) return "";
   const suggestions = tiers.map(entry => ({id: entry.id, ...analyzeFormula(entry.formula)}))
     .sort((a, b) => Math.abs(price - a.mean) - Math.abs(price - b.mean));

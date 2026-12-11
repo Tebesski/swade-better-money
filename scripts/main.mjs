@@ -4,8 +4,8 @@ import {getCatalog, getPack, MODULE_ID, MONEY_TYPE, primaryBalance, summarizeWal
 import {registerDenominations, restrictDenominationSheets} from "./denomination-sheet.mjs";
 import {formatAmount, positiveAmount, SCALE} from "./economy.mjs";
 import {creditIncome, executeTransaction, listenForTransactions, previewTransaction, spendWithOperations} from "./wallet.mjs";
-import {immersiveRules, ruleCurrency} from "./immersive-rules.mjs";
-import {analyzeFormula} from "./economy-formulas.mjs";
+import {immersiveEnabled, immersiveRules, purchaseTierId, ruleCurrency} from "./immersive-rules.mjs";
+import {analyzeFormula, rollMoneyFormula} from "./economy-formulas.mjs";
 import {immersiveApi, registerImmersiveSettings, renderImmersive, startImmersiveIntegration} from "./immersive-ui.mjs";
 import {createCurrencyMark} from "./currency-marks.mjs";
 import {registerTierAppearance, renderSheetTier, styleItemTier} from "./tier-appearance.mjs";
@@ -45,6 +45,17 @@ Hooks.once("init", () => {
     balances: summarizeWallet,
     formatAmount,
     amountScale: SCALE,
+    vehiclePurchaseTiers: (vehicle) => immersiveEnabled() ? {
+      tiers: immersiveRules().purchases,
+      selected: purchaseTierId(vehicle),
+    } : null,
+    quotePurchaseTier: async (id) => {
+      if (!immersiveEnabled()) return null;
+      const tier = immersiveRules().purchases.find(tier => tier.id === id);
+      if (!tier) return null;
+      const {units} = await rollMoneyFormula(tier.formula);
+      return {amount: formatAmount(units), currency: ruleCurrency()?.name};
+    },
     purchaseEconomy: () => {
       const catalog = getCatalog();
       return {currency: ruleCurrency() ?? catalog.currencies.find(entry => entry.id === catalog.primary),

@@ -26,3 +26,34 @@ test("custom formulas calculate independent products and reject unsupported inpu
     assert.throws(() => analyzeFormula(formula));
   }
 });
+
+test("a submit-only sheet keeps tier changes in the form until Save", async t => {
+  const {foundry, game} = globalThis;
+  t.after(() => Object.assign(globalThis, {foundry, game}));
+  globalThis.foundry = {
+    applications: {api: {ApplicationV2: class {}, HandlebarsApplicationMixin: base => base}},
+    utils: {escapeHTML: value => value}
+  };
+  globalThis.game = {settings: {get: (_scope, key) => key === "immersiveEconomy" ? true : DEFAULT_RULES}};
+  const {renderImmersive} = await import("../scripts/immersive-ui.mjs");
+  const initial = DEFAULT_RULES.purchases[0].id;
+  const document = {documentName: "Item", type: "swade-better-combat.ammunition", getFlag: () => initial,
+    setFlag: () => assert.fail("Changing a tier must not update or rerender the open sheet")};
+  const select = {value: initial, removeAttribute(name) { delete this[name]; }};
+  const row = {querySelector: () => null, classList: new Set()};
+  const price = {closest: () => row, replaceWith: replacement => assert.equal(replacement, select),
+    hasAttribute: name => name === "data-purchase-tier-on-submit"};
+  const root = {querySelector: () => price, ownerDocument: {createElement: () => select}};
+
+  renderImmersive({document, isEditable: true}, root);
+  assert.equal(select.name, undefined);
+  select.value = "";
+  select.onchange();
+  assert.equal(select.name, "flags.swade-better-money.purchaseTier");
+  select.value = DEFAULT_RULES.purchases[1].id;
+  select.onchange();
+  assert.equal(select.name, "flags.swade-better-money.purchaseTier");
+  select.value = initial;
+  select.onchange();
+  assert.equal(select.name, undefined);
+});

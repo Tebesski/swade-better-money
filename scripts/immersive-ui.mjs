@@ -308,7 +308,14 @@ export function renderImmersive(app, root) {
     if (label) label.textContent = sbsI18n("swade-better-money.UI.Tier_cb9e8664ed");
     row.classList.add("better-money-tier");
     price.replaceWith(select);
-    select.onchange = () => void document.setFlag(MODULE_ID, "purchaseTier", select.value).catch(report);
+    if (price.hasAttribute("data-purchase-tier-on-submit")) {
+      const initial = select.value;
+      // Leave inferred tiers implicit until the user chooses a different tier.
+      select.onchange = () => {
+        if (select.value === initial) select.removeAttribute("name");
+        else select.name = `flags.${MODULE_ID}.purchaseTier`;
+      };
+    } else select.onchange = () => void document.setFlag(MODULE_ID, "purchaseTier", select.value).catch(report);
   } else if (document?.documentName === "Actor" && document.type === "character") {
     renderUpkeep(app, root, document);
   }
